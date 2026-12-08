@@ -20,14 +20,15 @@ def main_window(qtbot, tmp_path, monkeypatch):
     from ui import windows
 
     # Keep the window's settings in a temp ini file so the real plist cannot
-    # leak saved values into the test.
+    # leak values into the test (the app theme singleton still reads the real
+    # one, which is harmless here).
     ini_path = str(tmp_path / "settings.ini")
     monkeypatch.setattr(
         windows, "QSettings", lambda *args: QSettings(ini_path, QSettings.IniFormat)
     )
 
-    # The model list is fetched from OpenRouter in a background thread; the
-    # smoke test must not make network calls or leave a thread running.
+    # The model list worker runs in a background thread; the smoke test must not
+    # touch the network or leave a thread running.
     monkeypatch.setattr(windows.ModelListWorker, "start", lambda self: None)
 
     window = windows.MainWindow()
